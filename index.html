@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Meu App de Cifras Ultra</title>
+    <style>
+        /* Cores Padrão (Modo Claro) */
+        :root {
+            --bg-principal: #f4f7f6;
+            --bg-card: #ffffff;
+            --texto-principal: #333333;
+            --texto-titulo: #1e293b;
+            --texto-artista: #64748b;
+            --texto-letra: #1e293b;
+            --texto-acorde: #b91c1c;
+            --bg-controle: #e0f2fe;
+            --texto-controle: #0369a1;
+        }
+
+        /* Cores para o Modo Escuro */
+        body.dark-mode {
+            --bg-principal: #0f172a;
+            --bg-card: #1e293b;
+            --texto-principal: #f8fafc;
+            --texto-titulo: #f1f5f9;
+            --texto-artista: #94a3b8;
+            --texto-letra: #f8fafc;
+            --texto-acorde: #f87171; /* Vermelho mais claro para destacar no fundo escuro */
+            --bg-controle: #334155;
+            --texto-controle: #38bdf8;
+        }
+
+        body {
+            font-family: 'Montserrat', 'Segoe UI', Helvetica, Arial, sans-serif;
+            background-color: var(--bg-principal);
+            color: var(--texto-principal);
+            padding: 10px;
+            margin: 0;
+            transition: background-color 0.2s, color 0.2s;
+        }
+        .header {
+            background: var(--bg-card);
+            padding: 10px 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            margin: 0 auto 10px auto;
+            max-width: 98vw;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            transition: background-color 0.2s;
+        }
+        .info-musica {
+            display: flex;
+            align-items: baseline;
+            gap: 10px;
+        }
+        h1 { font-size: 18px; font-weight: 700; color: var(--texto-titulo); margin: 0; }
+        .artista { font-size: 13px; color: var(--texto-artista); font-weight: 500; margin: 0; }
+        .controles-grupo { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+        .bloco-controle { display: flex; align-items: center; gap: 4px; }
+        .label-controle { font-size: 11px; font-weight: bold; color: #94a3b8; letter-spacing: 0.5px; text-transform: uppercase; }
+        
+        button {
+            background-color: #10b981;
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            font-size: 12px;
+            font-weight: bold;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background 0.1s;
+        }
+        button:hover { background-color: #059669; }
+        
+        button.btn-auxiliar { 
+            background-color: #64748b; 
+            min-width: 24px;
+            text-align: center;
+        }
+        button.btn-auxiliar:hover { background-color: #475569; }
+        
+        button.btn-novo { background-color: #8b5cf6; }
+        button.btn-novo:hover { background-color: #6d28d9; }
+        
+        button.btn-editar { background-color: #f59e0b; }
+        button.btn-editar:hover { background-color: #d97706; }
+        
+        button.btn-exportar { background-color: #0284c7; }
+        button.btn-exportar:hover { background-color: #0369a1; }
+
+        button.btn-rolagem-play { 
+            background-color: #dc2626; 
+            min-width: 32px;
+            text-align: center;
+        }
+        button.btn-rolagem-play:hover { background-color: #b91c1c; }
+
+        /* Botão Tema (Preto/Branco) */
+        button.btn-tema {
+            background-color: #475569;
+            font-size: 14px;
+            padding: 4px 8px;
+        }
+        body.dark-mode button.btn-tema {
+            background-color: #e2e8f0;
+            color: #1e293b;
+        }
+
+        select.seletor-layout, select.seletor-musicas {
+            padding: 4px 8px;
+            font-size: 12px;
+            font-weight: bold;
+            color: #fff;
+            background-color: #3b82f6;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            outline: none;
+        }
+        select.seletor-layout:hover, select.seletor-musicas:hover { background-color: #2563eb; }
+        
+        select.seletor-musicas {
+            background-color: #1e293b;
+            max-width: 200px;
+        }
+        body.dark-mode select.seletor-musicas {
+            background-color: #0f172a;
+        }
+        select.seletor-musicas:hover { background-color: #0f172a; }
+
+        #tom-atual, #velocidade-atual {
+            font-size: 14px;
+            font-weight: bold;
+            background: var(--bg-controle);
+            color: var(--texto-controle);
+            padding: 2px 10px;
+            border-radius: 12px;
+            min-width: 20px;
+            text-align: center;
+        }
+
+        .area-principal {
+            display: flex;
+            justify-content: center; 
+            padding: 0 10px;
+            margin-bottom: 50px; 
+        }
+        
+        .cifra-container {
+            font-family: 'Consolas', 'Monaco', 'Lucida Console', monospace;
+            background: var(--bg-card);
+            padding: 20px 25px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            white-space: pre;
+            font-size: 17px; 
+            transition: font-size 0.1s ease, column-count 0.3s ease, column-gap 0.1s ease, background-color 0.2s;
+            line-height: 0.8; 
+            width: max-content; 
+            max-width: 96vw;
+            text-align: left;
+        }
+
+        .cabecalho-impressao {
+            display: none;
+            font-weight: bold;
+            margin-bottom: 0px;
+            text-transform: uppercase;
+        }
+        
+        .linha-acordes { color: var(--texto-acorde); font-weight: bold; display: block; margin: 0; padding: 0;}
+        .linha-letra { color: var(--texto-letra); display: block; text-transform: uppercase; margin: 0; padding: 0; }
+        .espaco-bloco { display: block; height: 15px; transition: height 0.1s ease; }
+
+        @media print {
+            body { background-color: #fff !important; color: #000 !important; padding: 0; margin: 0; }
+            .header { display: none !important; }
+            .cabecalho-impressao { display: block !important; }
+            .area-principal { padding: 0; justify-content: flex-start; }
+            .cifra-container { box-shadow: none !important; padding: 0 !important; max-width: 100% !important; width: 100% !important; background: transparent !important; }
+            .linha-acordes { color: #000 !important; }
+            .linha-letra { color: #000 !important; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <div class="info-musica">
+            <div class="bloco-controle">
+                <select class="seletor-musicas" id="seletor-musicas" onchange="carregarMusicaSelecionada(this.value)">
+                    </select>
+            </div>
+            <h1 id="titulo-musica"></h1>
+            <p id="artista-musica" class="artista"></p>
+        </div>
+        
+        <div class="controles-grupo">
+            <button id="btn-tema-status" class="btn-tema" onclick="alternarTema()">🌙</button>
+
+            <button class="btn-novo" onclick="window.location.href='formulario.html'">➕ Nova</button>
+            <button class="btn-editar" onclick="irParaEditar()">✏️ Editar</button>
+            <button class="btn-exportar" onclick="exportarParaTXT()">💾 Exportar TXT</button>
+            
+            <div class="bloco-controle">
+                <span class="label-controle">ROLAR:</span>
+                <button onclick="mudarVelocidadeRolagem(-1)">-</button>
+                <button id="btn-rolar-status" class="btn-rolagem-play" onclick="alternarRolagem()">▶</button>
+                <button onclick="mudarVelocidadeRolagem(1)">+</button>
+                <span id="velocidade-atual">2</span>
+            </div>
+
+            <div class="bloco-controle">
+                <span class="label-controle">TOM:</span>
+                <button onclick="mudarTom(-1)">-</button>
+                <span id="tom-atual">-</span>
+                <button onclick="mudarTom(1)">+</button>
+            </div>
+
+            <div class="bloco-controle">
+                <span class="label-controle">H:</span>
+                <button class="btn-auxiliar" onclick="ajustarLarguraHorizontal(-0.3)">-</button>
+                <button class="btn-auxiliar" onclick="ajustarLarguraHorizontal(0.3)">+</button>
+            </div>
+
+            <div class="bloco-controle">
+                <span class="label-controle">V:</span>
+                <button class="btn-auxiliar" onclick="ajustarEspacamento(-0.1)">-</button>
+                <button class="btn-auxiliar" onclick="ajustarEspacamento(0.1)">+</button>
+            </div>
+
+            <div class="bloco-controle">
+                <span class="label-controle">COLUNA:</span>
+                <button class="btn-auxiliar" onclick="ajustarDistanciaColunas(-10)">-</button>
+                <button class="btn-auxiliar" onclick="ajustarDistanciaColunas(10)">+</button>
+            </div>
+
+            <div class="bloco-controle">
+                <span class="label-controle">FONTE:</span>
+                <button class="btn-auxiliar" onclick="ajustarFonte(-2)">A-</button>
+                <button class="btn-auxiliar" onclick="ajustarFonte(2)">A+</button>
+            </div>
+            
+            <div class="bloco-controle">
+                <span class="label-controle">LAYOUT:</span>
+                <select class="seletor-layout" id="seletor-colunas" onchange="mudarQuantidadeColunas(this.value)">
+                    <option value="1">📋 1 Coluna</option>
+                    <option value="2">📋 2 Colunas</option>
+                    <option value="3">📋 3 Colunas</option>
+                    <option value="4">📋 4 Colunas</option>
+                </select>
+            </div>
+        </div>
+    </div>
+
+    <div class="area-principal">
+        <div id="cifra-renderizada" class="cifra-container"></div>
+    </div>
+
+    <script>
+        const NOTAS = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+        
+        const musicasPadrao = [
+            {
+                id: "1",
+                titulo: "Sobre as águas",
+                artista: "Trazendo a Arca",
+                tomOriginal: "C",
+                conteudoCifra: "INTRO: DM AM G C\n\n[Dm]SE O SOL[Am] SE PÔR\n[G7M]E A NOITE[C] CHEGAR\n[F]TU ÉS QUEM[G] ME GUIA\n[Dm]SE A TEM[Am]PESTADE[G] ME ALCAN[C]ÇAR\n[F]TU ÉS [G7M]MEU ABRIGO"
+            },
+            {
+                id: "2",
+                titulo: "Rude Cruz",
+                artista: "Harpa Cristã",
+                tomOriginal: "G",
+                conteudoCifra: "INTRO: G C G D G\n\n[G]ALVO MAIS QUE A [C]NEVE\n[G]ALVO MAIS QUE A [D]NEVE\n[G]SOU LAVADO SEU [C]SANGUE\n[G]FICAREI [D]ALVO MAIS QUE A [G]NEVE"
+            }
+        ];
+
+        let listaMusicas = JSON.parse(localStorage.getItem('listaMusicasSalvas'));
+        if (!listaMusicas || listaMusicas.length === 0) {
+            listaMusicas = musicasPadrao;
+            localStorage.setItem('listaMusicasSalvas', JSON.stringify(listaMusicas));
+        }
+
+        let idMusicaAtiva = localStorage.getItem('idMusicaAtiva') || listaMusicas[0].id;
+        let musicaAtiva = listaMusicas.find(m => m.id === idMusicaAtiva) || listaMusicas[0];
+
+        let tomAtual = musicaAtiva.tomOriginal;
+        let espacamentoVerticalGeral = 0.5; 
+        let fonteAtual = 17; 
+        let espacamentoLetrasHorizontal = -0.5; 
+        let distanciaColunasAtual = 35; 
+
+        let intervaloRolagem = null;
+        let estaRolando = false;
+        let velocidadeRolagem = 2; 
+
+        // LÓGICA DO MODO NOTURNO
+        function alternarTema() {
+            const corpo = document.body;
+            corpo.classList.toggle('dark-mode');
+            
+            const estaNoModoEscuro = corpo.classList.contains('dark-mode');
+            localStorage.setItem('modoEscuroAtivo', estaNoModoEscuro ? 'sim' : 'nao');
+            
+            atualizarIconeTema(estaNoModoEscuro);
+        }
+
+        function atualizarIconeTema(escuro) {
+            const btn = document.getElementById('btn-tema-status');
+            if (escuro) {
+                btn.innerText = "☀️"; // Mostra sol para voltar pro claro
+            } else {
+                btn.innerText = "🌙"; // Mostra lua para ir pro escuro
+            }
+        }
+
+        function carregarTemaSalvo() {
+            const salvo = localStorage.getItem('modoEscuroAtivo');
+            if (salvo === 'sim') {
+                document.body.classList.add('dark-mode');
+                atualizarIconeTema(true);
+            } else {
+                atualizarIconeTema(false);
+            }
+        }
+
+        function atualizarMenuSelecao() {
+            const seletor = document.getElementById('seletor-musicas');
+            seletor.innerHTML = "";
+
+            const listaOrdenada = [...listaMusicas].sort((a, b) => 
+                a.titulo.localeCompare(b.titulo, 'pt-BR', { sensitivity: 'base' })
+            );
+
+            listaOrdenada.forEach(m => {
+                const opt = document.createElement('option');
+                opt.value = m.id;
+                opt.innerText = `🎵 ${m.titulo}`;
+                if (m.id === musicaAtiva.id) opt.selected = true;
+                seletor.appendChild(opt);
+            });
+        }
+
+        function carregarMusicaSelecionada(id) {
+            if (estaRolando) pararRolagem();
+
+            musicaAtiva = listaMusicas.find(m => m.id === id);
+            localStorage.setItem('idMusicaAtiva', id);
+            tomAtual = musicaAtiva.tomOriginal;
+            
+            document.getElementById('titulo-musica').innerText = musicaAtiva.titulo;
+            document.getElementById('artista-musica').innerText = musicaAtiva.artista;
+            document.getElementById('tom-atual').innerText = tomAtual;
+            
+            renderizarCifraNaTela(transporChordPro(musicaAtiva.conteudoCifra, musicaAtiva.tomOriginal, tomAtual));
+        }
+
+        function alternarRolagem() {
+            if (estaRolando) {
+                pararRolagem();
+            } else {
+                iniciarRolagem();
+            }
+        }
+
+        function iniciarRolagem() {
+            estaRolando = true;
+            document.getElementById('btn-rolar-status').innerText = "⏸";
+            
+            const tempoMs = 221 - (velocidadeRolagem * 21);
+            
+            intervaloRolagem = setInterval(() => {
+                window.scrollBy(0, 1); 
+                if ((window.innerHeight + window.scrollY) >= document.documentElement.scrollHeight) {
+                    pararRolagem();
+                }
+            }, tempoMs);
+        }
+
+        function pararRolagem() {
+            estaRolando = false;
+            clearInterval(intervaloRolagem);
+            document.getElementById('btn-rolar-status').innerText = "▶";
+        }
+
+        function mudarVelocidadeRolagem(direcao) {
+            velocidadeRolagem = Math.max(1, Math.min(10, velocidadeRolagem + direcao));
+            document.getElementById('velocidade-atual').innerText = velocidadedRolagem = velocidadeRolagem;
+            if (estaRolando) {
+                clearInterval(intervaloRolagem);
+                iniciarRolagem();
+            }
+        }
+
+        function irParaEditar() {
+            window.location.href = `formulario.html?editar=sim&id=${musicaAtiva.id}`;
+        }
+
+        function exportarParaTXT() {
+            let conteudoDoArquivo = `MÚSICA: ${musicaAtiva.titulo}\n`;
+            conteudoDoArquivo += `ARTISTA: ${musicaAtiva.artista}\n`;
+            conteudoDoArquivo += `TOM ORIGINAL: ${musicaAtiva.tomOriginal}\n`;
+            conteudoDoArquivo += `-------------------------------------------\n\n`;
+            conteudoDoArquivo += musicaAtiva.conteudoCifra;
+
+            const blob = new Blob([conteudoDoArquivo], { type: 'text/plain;charset=utf-8' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = `${musicaAtiva.titulo} - ${musicaAtiva.artista}.txt`.toLowerCase();
+            link.click();
+            URL.revokeObjectURL(link.href);
+        }
+
+        function mudarQuantidadeColunas(quantidade) {
+            const container = document.getElementById('cifra-renderizada');
+            if (quantidade === "1") {
+                container.style.columnCount = "auto";
+            } else {
+                container.style.columnCount = quantidade;
+            }
+        }
+
+        function ajustarFonte(valor) {
+            fonteAtual = Math.max(10, Math.min(40, fonteAtual + valor));
+            document.getElementById('cifra-renderizada').style.fontSize = fonteAtual + "px";
+        }
+
+        function ajustarEspacamento(valor) {
+            const container = document.getElementById('cifra-renderizada');
+            espacamentoVerticalGeral = Math.max(0, espacamentoVerticalGeral + valor);
+            container.style.lineHeight = (0.5 + espacamentoVerticalGeral);
+            
+            document.querySelectorAll('.linha-letra').forEach(linha => {
+                linha.style.marginBottom = (espacamentoVerticalGeral * 0.8) + "em";
+            });
+            document.querySelectorAll('.espaco-bloco').forEach(bloco => {
+                bloco.style.height = (espacamentoVerticalGeral * 25) + "px";
+            });
+        }
+
+        function ajustarLarguraHorizontal(valor) {
+            const container = document.getElementById('cifra-renderizada');
+            espacamentoLetrasHorizontal = espacamentoLetrasHorizontal + valor;
+            container.style.letterSpacing = espacamentoLetrasHorizontal + "px";
+            container.style.wordSpacing = (espacamentoLetrasHorizontal * 2) + "px";
+        }
+
+        function ajustarDistanciaColunas(valor) {
+            const container = document.getElementById('cifra-renderizada');
+            distanciaColunasAtual = Math.max(0, distanciaColunasAtual + valor);
+            container.style.columnGap = distanciaColunasAtual + "px";
+        }
+
+        function transporChordPro(textoCifra, tomOrig, tomDes) {
+            const idxOriginal = NOTAS.indexOf(tomOrig.toUpperCase());
+            const idxDesejado = NOTAS.indexOf(tomDes.toUpperCase());
+            if (idxOriginal === -1 || idxDesejado === -1) return textoCifra;
+            let diferenca = idxDesejado - idxOriginal;
+
+            return textoCifra.replace(/\[([A-G][#b]?[m]?[0-9]?[^\d]*?)\]/g, (match, acorde) => {
+                let notaFundamental = acorde.match(/^[A-G][#b]?/)[0];
+                let restoDoAcorde = acorde.substring(notaFundamental.length);
+                if (notaFundamental.endsWith('b')) {
+                    const converteBemol = { 'Db':'C#', 'Eb':'D#', 'Gb':'F#', 'Ab':'G#', 'Bb':'A#' };
+                    notaFundamental = converteBemol[notaFundamental] || notaFundamental;
+                }
+                let idxNotaAtual = NOTAS.indexOf(notaFundamental);
+                if (idxNotaAtual !== -1) {
+                    let novoIdx = (idxNotaAtual + diferenca) % 12;
+                    if (novoIdx < 0) novoIdx += 12;
+                    return `[${NOTAS[novoIdx]}${restoDoAcorde}]`;
+                }
+                return match;
+            });
+        }
+
+        function renderizarCifraNaTela(textoChordPro) {
+            const container = document.getElementById('cifra-renderizada');
+            let conteudoHTML = `<div class="cabecalho-impressao">${musicaAtiva.titulo} - ${musicaAtiva.artista}</div>`;
+            
+            const lines = textoChordPro.split(/\r?\n/);
+            let primeiraLinhaMusicaEncontrada = false;
+
+            lines.forEach(linha => {
+                if (linha.trim() === "") {
+                    if (primeiraLinhaMusicaEncontrada) {
+                        conteudoHTML += '<span class="espaco-bloco"></span>';
+                    }
+                    return;
+                }
+                
+                primeiraLinhaMusicaEncontrada = true;
+                let Self_Letra = "";
+                let Self_Acorde = "";
+                let posicaoAtualTexto = 0;
+                
+                const partes = linha.split(/(\[[^\]]+\])/g);
+
+                partes.forEach(parte => {
+                    if (!parte) return;
+                    if (parte.startsWith('[')) {
+                        const acorde = parte.substring(1, parte.length - 1);
+                        let espacosNecessarios = posicaoAtualTexto - Self_Acorde.length;
+                        if (espacosNecessarios > 0) {
+                            Self_Acorde += " ".repeat(espacosNecessarios);
+                        }
+                        Self_Acorde += acorde;
+                    } else {
+                        Self_Letra += parte;
+                        posicaoAtualTexto = Self_Letra.length;
+                    }
+                });
+
+                if (Self_Acorde === "") Self_Acorde = " ";
+                const acordesFormatados = Self_Acorde.replace(/ /g, '&nbsp;');
+                const letraFormatada = Self_Letra.replace(/ /g, '&nbsp;');
+
+                conteudoHTML += `<span class="linha-acordes">${acordesFormatados}</span>`;
+                conteudoHTML += `<span class="linha-letra">${letraFormatada}</span>`;
+            });
+            
+            container.innerHTML = conteudoHTML;
+            ajustarEspacamento(0);
+        }
+
+        function mudarTom(direcao) {
+            let idxAtual = NOTAS.indexOf(tomAtual);
+            let novoIdx = (idxAtual + direcao) % 12;
+            if (novoIdx < 0) novoIdx += 12;
+            tomAtual = NOTAS[novoIdx];
+            document.getElementById('tom-atual').innerText = tomAtual;
+            const textoTransposto = transporChordPro(musicaAtiva.conteudoCifra, musicaAtiva.tomOriginal, tomAtual);
+            renderizarCifraNaTela(textoTransposto);
+        }
+
+        const containerCifra = document.getElementById('cifra-renderizada');
+        containerCifra.style.letterSpacing = espacamentoLetrasHorizontal + "px";
+        containerCifra.style.wordSpacing = (espacamentoLetrasHorizontal * 2) + "px";
+        containerCifra.style.columnGap = distanciaColunasAtual + "px";
+
+        // Inicialização do App
+        carregarTemaSalvo();
+        atualizarMenuSelecao();
+        carregarMusicaSelecionada(idMusicaAtiva);
+    </script>
+</body>
+</html>

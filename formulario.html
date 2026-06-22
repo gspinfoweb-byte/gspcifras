@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cadastrar / Editar Cifra</title>
+    <style>
+        body { font-family: 'Montserrat', 'Segoe UI', Helvetica, Arial, sans-serif; background-color: #f4f7f6; color: #333; padding: 20px; margin: 0; }
+        .container-form { background: white; max-width: 700px; margin: 0 auto; padding: 25px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
+        h2 { margin-top: 0; color: #1e293b; font-size: 22px; }
+        .campo-grupo { margin-bottom: 15px; }
+        label { display: block; font-weight: bold; font-size: 13px; color: #64748b; margin-bottom: 5px; text-transform: uppercase; }
+        input[type="text"] { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 4px; font-size: 14px; box-sizing: border-box; outline: none; }
+        input[type="text"]:focus { border-color: #3b82f6; }
+        textarea { width: 100%; height: 350px; padding: 10px; border: 1px solid #cbd5e1; border-radius: 4px; font-family: 'Consolas', 'Monaco', monospace; font-size: 14px; box-sizing: border-box; outline: none; resize: vertical; }
+        textarea:focus { border-color: #3b82f6; }
+        .botoes-grupo { display: flex; gap: 10px; margin-top: 20px; }
+        button { padding: 10px 20px; font-size: 14px; font-weight: bold; border: none; border-radius: 4px; cursor: pointer; transition: background 0.1s; }
+        .btn-salvar { background-color: #10b981; color: white; }
+        .btn-salvar:hover { background-color: #059669; }
+        .btn-cancelar { background-color: #64748b; color: white; }
+        .btn-cancelar:hover { background-color: #475569; }
+        .ajuda-texto { font-size: 12px; color: #94a3b8; margin-top: 4px; }
+    </style>
+</head>
+<body>
+
+    <div class="container-form">
+        <h2 id="titulo-pagina">➕ Nova Música</h2>
+        
+        <div class="campo-grupo">
+            <label for="input-titulo">Título da Música</label>
+            <input type="text" id="input-titulo" placeholder="Ex: Sobre as Águas">
+        </div>
+
+        <div class="campo-grupo">
+            <label for="input-artista">Artista / Banda</label>
+            <input type="text" id="input-artista" placeholder="Ex: Trazendo a Arca">
+        </div>
+
+        <div class="campo-grupo">
+            <label for="input-tom">Tom Original</label>
+            <input type="text" id="input-tom" placeholder="Ex: C" style="width: 100px;">
+        </div>
+
+        <div class="campo-grupo">
+            <label for="textarea-cifra">Cifra da Música</label>
+            <textarea id="textarea-cifra" placeholder="Cole aqui a cifra normal de duas linhas..."></textarea>
+            <div class="ajuda-texto">O sistema detectará automaticamente se a cifra precisa ser convertida.</div>
+        </div>
+
+        <div class="botoes-grupo">
+            <button class="btn-salvar" onclick="salvarMusica()">💾 Salvar Música</button>
+            <button class="btn-cancelar" onclick="window.location.href='index.html'">❌ Cancelar</button>
+        </div>
+    </div>
+
+    <script>
+        const urlParams = new URLSearchParams(window.location.search);
+        const modoEditar = urlParams.get('editar') === 'sim';
+        const idMusica = urlParams.get('id');
+
+        // Carrega a lista do banco de dados
+        let listaMusicas = JSON.parse(localStorage.getItem('listaMusicasSalvas')) || [];
+
+        if (modoEditar && idMusica) {
+            const musica = listaMusicas.find(m => m.id === idMusica);
+            if (musica) {
+                document.getElementById('titulo-pagina').innerText = "✏️ Editar Música";
+                document.getElementById('input-titulo').value = musica.titulo;
+                document.getElementById('input-artista').value = musica.artista;
+                document.getElementById('input-tom').value = musica.tomOriginal;
+                document.getElementById('textarea-cifra').value = musica.conteudoCifra;
+            }
+        }
+
+        function converterDuasLinhasParaChordPro(textoTradicional) {
+            const linhas = textoTradicional.split(/\r?\n/);
+            let resultadoChordPro = [];
+            
+            for (let i = 0; i < linhas.length; i++) {
+                let linhaAtual = linhas[i];
+                let proximaLinha = linhas[i + 1] || "";
+                
+                const ehLinhaDeAcordes = linhaAtual.trim() !== "" && 
+                    /^([A-G][#b]?(m|M|maj|min|dim|aug|sus)?\d*(M7|7M|7|9|11|13)?(\/[A-G][#b]?)?\s*|INTRO:?|CHORUS:?|FIM:?|SOLO:?)+$/i.test(linhaAtual.trim());
+
+                if (ehLinhaDeAcordes) {
+                    let linhaLetra = proximaLinha;
+                    const proximaTambemEhAcorde = /^([A-G][#b]?(m|M|maj|min|dim|aug|sus)?\d*(M7|7M|7|9|11|13)?(\/[A-G][#b]?)?\s*)+$/i.test(linhaLetra.trim());
+                    
+                    if (linhaLetra.trim() === "" || proximaTambemEhAcorde) {
+                        resultadoChordPro.push(linhaAtual.trim());
+                        continue; 
+                    }
+
+                    let acordesComIndices = [];
+                    let regexAcordes = /(\S+)/g; 
+                    let match;
+                    
+                    while ((match = regexAcordes.exec(linhaAtual)) !== null) {
+                        acordesComIndices.push({ acorde: match[1], index: match.index });
+                    }
+
+                    let novaLinhaMesclada = "";
+                    let ponteiroLetra = 0;
+
+                    acordesComIndices.forEach(item => {
+                        if (item.index > ponteiroLetra) {
+                            novaLinhaMesclada += linhaLetra.substring(ponteiroLetra, item.index);
+                            ponteiroLetra = item.index;
+                        }
+                        novaLinhaMesclada += `[${item.acorde}]`;
+                    });
+
+                    if (ponteiroLetra < linhaLetra.length) {
+                        novaLinhaMesclada += linhaLetra.substring(ponteiroLetra);
+                    }
+
+                    resultadoChordPro.push(novaLinhaMesclada);
+                    i++; 
+                } else {
+                    resultadoChordPro.push(linhaAtual);
+                }
+            }
+            return resultadoChordPro.join("\n");
+        }
+
+        function salvarMusica() {
+            const titulo = document.getElementById('input-titulo').value.trim();
+            const artista = document.getElementById('input-artista').value.trim();
+            const tomOriginal = document.getElementById('input-tom').value.trim().toUpperCase();
+            let conteudoCifra = document.getElementById('textarea-cifra').value;
+
+            if (!titulo || !conteudoCifra) {
+                alert("Por favor, preencha pelo menos o Título e a Cifra!");
+                return;
+            }
+
+            if (!conteudoCifra.includes('[')) {
+                conteudoCifra = converterDuasLinhasParaChordPro(conteudoCifra);
+            }
+
+            let idFinal;
+
+            if (modoEditar && idMusica) {
+                // Modo Edição: Altera os dados da música existente na lista
+                idFinal = idMusica;
+                const idx = listaMusicas.findIndex(m => m.id === idMusica);
+                if (idx !== -1) {
+                    listaMusicas[idx] = {
+                        id: idFinal,
+                        titulo: titulo,
+                        artista: artista || "Desconhecido",
+                        tomOriginal: tomOriginal || "C",
+                        conteudoCifra: conteudoCifra
+                    };
+                }
+            } else {
+                // Modo Nova Música: Cria um ID único baseado na hora e adiciona no Array
+                idFinal = Date.now().toString();
+                listaMusicas.push({
+                    id: idFinal,
+                    titulo: titulo,
+                    artista: artista || "Desconhecido",
+                    tomOriginal: tomOriginal || "C",
+                    conteudoCifra: conteudoCifra
+                });
+            }
+
+            // Grava a lista atualizada e define qual será aberta na tela principal
+            localStorage.setItem('listaMusicasSalvas', JSON.stringify(listaMusicas));
+            localStorage.setItem('idMusicaAtiva', idFinal);
+
+            window.location.href = 'index.html';
+        }
+    </script>
+</body>
+</html>
